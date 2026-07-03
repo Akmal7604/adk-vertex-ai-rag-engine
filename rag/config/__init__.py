@@ -10,15 +10,23 @@ env_path = Path(__file__).parent.parent.parent / ".env"
 load_dotenv(env_path)
 
 # Google Cloud Project Settings
+# Vertex AI (embeddings + Gemini generation + the RAG corpus/index itself) is
+# a managed Google Cloud service, so a project/location is still required even
+# though document STORAGE is now local. Auth is via Application Default
+# Credentials (run `gcloud auth application-default login` once on this
+# machine) or a service account key referenced by GOOGLE_APPLICATION_CREDENTIALS.
 PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT")  # Replace with your project ID
-LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")  # Default location for Vertex AI and GCS resources
+LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")  # Default location for Vertex AI resources
 
-# GCS Storage Settings
-GCS_DEFAULT_STORAGE_CLASS = "STANDARD"
-GCS_DEFAULT_LOCATION = "US"
-GCS_LIST_BUCKETS_MAX_RESULTS = 50
-GCS_LIST_BLOBS_MAX_RESULTS = 100
-GCS_DEFAULT_CONTENT_TYPE = "application/pdf"  # Default content type for uploaded files
+# Local Storage Settings (replaces the old GCS-bucket-based storage layer)
+# All "storage tools" now read/write files under this root directory instead
+# of Google Cloud Storage. Vertex AI RAG ingestion reads straight from these
+# local files (see rag/tools/corpus_tools.py -> import_document_to_corpus),
+# so no GCS bucket is used anywhere in the pipeline.
+LOCAL_STORAGE_ROOT = os.environ.get("LOCAL_STORAGE_ROOT", r"D:\Work\INDOSAT\Github_RAG\local")
+LOCAL_LIST_FOLDERS_MAX_RESULTS = 50
+LOCAL_LIST_FILES_MAX_RESULTS = 100
+LOCAL_DEFAULT_CONTENT_TYPE = "application/pdf"  # Default content type for uploaded files
 
 # RAG Corpus Settings
 RAG_DEFAULT_EMBEDDING_MODEL = "text-embedding-004"

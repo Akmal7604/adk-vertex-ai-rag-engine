@@ -1,5 +1,5 @@
 """
-Tools for RAG corpus management and GCS operations
+Tools for RAG corpus management and local file storage operations
 """
 from .corpus_tools import (
     # Corpus management tools
@@ -21,9 +21,9 @@ from .corpus_tools import (
 )
 
 from .storage_tools import (
-    create_bucket_tool,
-    list_buckets_tool,
-    get_bucket_details_tool,
-    upload_file_gcs_tool,
-    list_blobs_tool,
+    create_folder_tool,
+    list_folders_tool,
+    get_folder_details_tool,
+    list_local_files_tool,
+    upload_file_local_tool,
 ) 

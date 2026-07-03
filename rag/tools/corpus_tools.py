@@ -17,12 +17,14 @@ RAG File Management (within a corpus):
 """
 
 import vertexai
+from pathlib import Path
 from vertexai.preview import rag
 from google.adk.tools import FunctionTool
 from typing import Dict, Optional, Any
 from rag.config import (
     PROJECT_ID,
     LOCATION,
+    LOCAL_STORAGE_ROOT,
     RAG_DEFAULT_EMBEDDING_MODEL,
     RAG_DEFAULT_TOP_K,
     RAG_DEFAULT_SEARCH_TOP_K,
@@ -321,16 +323,28 @@ def delete_rag_corpus(corpus_id: str) -> Dict[str, Any]:
 # Function for importing documents into a RAG corpus
 def import_document_to_corpus(
     corpus_id: str,
-    gcs_uri: str
+    file_path: str,
+    display_name: Optional[str] = None,
+    description: Optional[str] = None
 ) -> Dict[str, Any]:
     """
-    Imports a document from Google Cloud Storage into a RAG corpus.
-    Uses the minimal required parameters to avoid any compatibility issues.
-    
+    Imports a document straight from local disk into a RAG corpus.
+
+    Uses Vertex AI RAG's direct local-file upload (rag.upload_file), which
+    reads the file bytes off disk and sends them to the corpus for chunking
+    and embedding. No Google Cloud Storage bucket is used or required.
+    Best for files roughly under 25MB; for very large files, upload to GCS
+    and use rag.import_files instead (not wired up in this local build).
+
     Args:
         corpus_id: The ID of the corpus to import the document into
-        gcs_uri: GCS path of the document to import (gs://bucket-name/file-name)
-    
+        file_path: Local filesystem path of the document to import. If a
+            relative path is given, it is resolved against LOCAL_STORAGE_ROOT
+            (the same folder the local storage tools write to).
+        display_name: Optional display name for the file in the corpus
+            (defaults to the file name)
+        description: Optional description for the file
+
     Returns:
         A dictionary containing:
         - status: "success" or "error"
@@ -340,19 +354,34 @@ def import_document_to_corpus(
     try:
         # Construct full corpus name
         corpus_name = f"projects/{PROJECT_ID}/locations/{LOCATION}/ragCorpora/{corpus_id}"
-        
-        # Import document with minimal configuration
-        # Use the most basic form of the API call to avoid parameter issues
-        result = rag.import_files(
-            corpus_name,
-            [gcs_uri]  # Single path in a list
+
+        # Resolve relative paths against the local storage root so callers can
+        # pass either an absolute path or the same relative path returned by
+        # the local storage tools (e.g. "my-folder/my-file.pdf").
+        resolved_path = Path(file_path)
+        if not resolved_path.is_absolute():
+            resolved_path = Path(LOCAL_STORAGE_ROOT) / file_path
+
+        if not resolved_path.is_file():
+            return {
+                "status": "error",
+                "corpus_id": corpus_id,
+                "message": f"Local file not found: {resolved_path}"
+            }
+
+        rag_file = rag.upload_file(
+            corpus_name=corpus_name,
+            path=str(resolved_path),
+            display_name=display_name or resolved_path.name,
+            description=description,
         )
-        
-        # Return success result
+
         return {
             "status": "success",
             "corpus_id": corpus_id,
-            "message": f"Successfully imported document {gcs_uri} to corpus '{corpus_id}'"
+            "file_name": getattr(rag_file, "name", None),
+            "local_path": str(resolved_path),
+            "message": f"Successfully imported local file {resolved_path} to corpus '{corpus_id}'"
         }
     except Exception as e:
         return {
