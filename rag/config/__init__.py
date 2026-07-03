@@ -2,6 +2,12 @@
 Configuration settings for the Vertex AI RAG engine.
 """
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+env_path = Path(__file__).parent.parent.parent / ".env"
+load_dotenv(env_path)
 
 # Google Cloud Project Settings
 PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT")  # Replace with your project ID
@@ -23,7 +29,7 @@ RAG_DEFAULT_PAGE_SIZE = 50  # Default page size for listing files
 
 # Agent Settings
 AGENT_NAME = "rag_corpus_manager"
-AGENT_MODEL = "gemini-2.0-flash-exp"
+AGENT_MODEL = os.environ.get("AGENT_MODEL", "gemini-2.0-flash-exp")
 AGENT_OUTPUT_KEY = "last_response"
 
 # Logging Settings
