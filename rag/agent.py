@@ -1,5 +1,7 @@
 # ADK core imports
+import os
 from google.adk.agents import Agent
+from google.adk.models.lite_llm import LiteLlm
 from google.adk.tools.load_memory_tool import load_memory_tool
 
 # Local tool imports
@@ -8,14 +10,25 @@ from rag.tools import storage_tools
 from rag.config import (
     AGENT_NAME,
     AGENT_MODEL,
-    AGENT_OUTPUT_KEY
+    AGENT_OUTPUT_KEY,
+    USE_LOCAL_LLM,
+    LOCAL_LLM_BASE_URL,
+    LOCAL_LLM_MODEL,
 )
+
+if USE_LOCAL_LLM:
+    # LiteLLM tetap butuh var ini walau LM Studio tidak memvalidasi key-nya
+    os.environ.setdefault("OPENAI_API_KEY", "lm-studio")
+    os.environ.setdefault("OPENAI_API_BASE", LOCAL_LLM_BASE_URL)
+    agent_model = LiteLlm(model=f"openai/{LOCAL_LLM_MODEL}")
+else:
+    agent_model = AGENT_MODEL
 
 
 # Create the RAG management agent
 agent = Agent(
     name=AGENT_NAME,
-    model=AGENT_MODEL,
+    model=agent_model,
     description="Agent for managing and searching Vertex AI RAG corpora using local file storage",
     instruction="""
     You are a helpful assistant that manages and searches RAG corpora in Vertex AI, using local disk

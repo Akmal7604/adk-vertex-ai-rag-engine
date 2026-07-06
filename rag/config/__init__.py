@@ -43,3 +43,8 @@ AGENT_OUTPUT_KEY = "last_response"
 # Logging Settings
 LOG_LEVEL = "INFO"
 LOG_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# Local LLM Settings (LM Studio, OpenAI-compatible endpoint)
+USE_LOCAL_LLM = os.environ.get("USE_LOCAL_LLM", "false").lower() == "true"
+LOCAL_LLM_BASE_URL = os.environ.get("LOCAL_LLM_BASE_URL", "http://localhost:1234/v1")
+LOCAL_LLM_MODEL = os.environ.get("LOCAL_LLM_MODEL", "gemma-4-e4b")

@@ -1,3 +1,4 @@
 google-adk
 google-cloud-aiplatform>=1.60.0
 python-dotenv
+pip install litellm
